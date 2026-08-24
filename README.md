@@ -36,7 +36,7 @@ npm run deploy       # 推送到 gh-pages 分支
 ## 环境变量
 
 - `VITE_GITHUB_RAW_BASE`：GitHub raw URL 基础路径
-  - 例如：`https://raw.githubusercontent.com/<user>/RollTutor/main`
+  - 例如：`https://raw.githubusercontent.com/Ataze1/RollTutor/main`
 
 ## 项目结构
 
