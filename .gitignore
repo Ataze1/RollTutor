@@ -4,6 +4,9 @@ dist/
 *.local
 coverage/
 .vite/
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
 .superpowers/sdd/*.md
 .superpowers/sdd/*.diff
 .superpowers/sdd/.gitignore
