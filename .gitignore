@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+coverage/
+.vite/
+.superpowers/sdd/*.md
+.superpowers/sdd/*.diff
+.superpowers/sdd/.gitignore
