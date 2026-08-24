@@ -11,15 +11,28 @@ const track = (): Track => ({ id: 't1', name: 'Piano', instrument: 'piano', note
 beforeEach(() => __reset());
 
 describe('AudioEngine', () => {
-  it('initializes and starts Tone', async () => {
+  it('createEngine does NOT auto-start Tone (browser autoplay policy)', async () => {
     await createEngine();
+    expect(__getCalls().some((c) => c.name === 'start')).toBe(false);
+  });
+
+  it('ensureStarted calls Tone.start (must be invoked from user gesture)', async () => {
+    const eng = await createEngine();
+    await eng.ensureStarted();
     expect(__getCalls().some((c) => c.name === 'start')).toBe(true);
+  });
+
+  it('ensureStarted is idempotent', async () => {
+    const eng = await createEngine();
+    await eng.ensureStarted();
+    await eng.ensureStarted();
+    expect(__getCalls().filter((c) => c.name === 'start')).toHaveLength(1);
   });
 
   it('loads a synth instrument without errors', async () => {
     const eng = await createEngine();
     await eng.loadInstrument('piano', 'synth');
-    // No error means it succeeded; mock makes all instruments identical.
+    // No error means success; mock makes all instruments identical.
   });
 
   it('scheduleTrack + start triggers transport.start', async () => {

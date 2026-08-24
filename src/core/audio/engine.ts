@@ -11,15 +11,16 @@ export type AudioEngine = {
   loadInstrument(id: InstrumentId, source: Source, sfBuffer?: ArrayBuffer): Promise<void>;
   scheduleTrack(track: Track, startOffsetSec: number): void;
   triggerNote(trackId: string, pitch: number, velocity: number, startSec: number, durationSec: number): void;
-  start(): void;
-  stop(): void;
-  pause(): void;
-  setBpm(bpm: number): void;
-  setVolume(v: number): number;
-  getCurrentSeconds(): number;
-  setLoop(startSec: number, endSec: number): void;
-  disableLoop(): void;
-  dispose(): void;
+  ensureStarted: () => Promise<void>;
+  start: () => void;
+  stop: () => void;
+  pause: () => void;
+  setBpm: (bpm: number) => void;
+  setVolume: (v: number) => number;
+  getCurrentSeconds: () => number;
+  setLoop: (startSec: number, endSec: number) => void;
+  disableLoop: () => void;
+  dispose: () => void;
 };
 
 const midiToNoteName = (midi: number): string => {
@@ -71,9 +72,11 @@ const createSynthInstrument = (id: InstrumentId): Instrument => {
 };
 
 export async function createEngine(): Promise<AudioEngine> {
-  await Tone.start();
+  // NOTE: do NOT call Tone.start() here — must be called from a user gesture.
+  // Call engine.ensureStarted() from the play button click instead.
   const instruments = new Map<InstrumentId, Instrument>();
   const scheduledIds = new Map<string, number>();
+  let started = false;
 
   const loadInstrument = async (id: InstrumentId, source: Source, sfBuffer?: ArrayBuffer) => {
     instruments.get(id)?.dispose();
@@ -108,6 +111,12 @@ export async function createEngine(): Promise<AudioEngine> {
     loadInstrument,
     scheduleTrack,
     triggerNote,
+    async ensureStarted() {
+      if (!started) {
+        await Tone.start();
+        started = true;
+      }
+    },
     start: () => Tone.getTransport().start(),
     stop: () => { Tone.getTransport().stop(); instruments.forEach((i) => i.releaseAll()); },
     pause: () => Tone.getTransport().pause(),

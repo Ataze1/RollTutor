@@ -12,7 +12,7 @@ type SettingsState = {
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
-  source: 'sf',
+  source: 'synth',
   toleranceMs: 120,
   volume: 0.8,
   hydrated: false,

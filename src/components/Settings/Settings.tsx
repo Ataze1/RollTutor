@@ -21,7 +21,7 @@ export function Settings({
           value={source}
           onChange={(e) => onChange({ source: e.target.value as Source, toleranceMs })}
         >
-          <option value="sf">SoundFont</option>
+          <option value="sf">SoundFont（待用户提供）</option>
           <option value="synth">合成器</option>
         </select>
       </label>

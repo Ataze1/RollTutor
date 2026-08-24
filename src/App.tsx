@@ -34,9 +34,17 @@ export default function App() {
       try {
         const e = await createEngine();
         if (!mounted) return;
+        // Pre-load all instruments in synth mode so the engine can play them
+        // without waiting on a network fetch. SoundFont is loaded lazily
+        // when the user picks it in Settings.
+        await e.loadInstrument('piano', 'synth');
+        await e.loadInstrument('bass', 'synth');
+        await e.loadInstrument('drums', 'synth');
         engineRef.current = e;
         setEngine(e);
-      } catch { /* audio not ready; user must interact first */ }
+      } catch (err) {
+        console.warn('Audio engine init failed:', err);
+      }
     })();
     return () => { mounted = false; engineRef.current?.dispose(); engineRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,6 +55,25 @@ export default function App() {
     engine.setBpm(session.lesson.bpm);
     for (const t of session.lesson.tracks) engine.scheduleTrack(t, 0);
   }, [engine, session.lesson]);
+
+  // Reload instruments when the user switches source (SF <-> Synth) in Settings.
+  useEffect(() => {
+    if (!engine || !settings.hydrated) return;
+    (async () => {
+      for (const id of ['piano', 'bass', 'drums'] as const) {
+        try {
+          if (settings.source === 'sf') {
+            // TODO: fetch SF2 blob from samples/manifest.json. For now, fall back to synth.
+            await engine.loadInstrument(id, 'synth');
+          } else {
+            await engine.loadInstrument(id, 'synth');
+          }
+        } catch (err) {
+          console.warn(`Failed to load ${id}:`, err);
+        }
+      }
+    })();
+  }, [engine, settings.source, settings.hydrated]);
 
   // Configure loop when in bar-loop mode
   useEffect(() => {
@@ -140,7 +167,13 @@ export default function App() {
         isPlaying={session.isPlaying}
         onModeChange={session.setMode}
         onInstrumentChange={session.setInstrument}
-        onPlayToggle={() => (session.isPlaying ? session.stop() : session.start())}
+        onPlayToggle={() => {
+          if (session.isPlaying) {
+            session.stop();
+          } else {
+            engine?.ensureStarted().then(() => session.start());
+          }
+        }}
         onOpenSettings={() => setShowSettings(true)}
       />
       {session.mode === 'bar-loop' && (
@@ -170,6 +203,9 @@ export default function App() {
           judgments={session.judgments}
           onSeek={session.seek}
           onNoteInput={session.feedInput}
+          onPlayNote={(pitch, vel) => {
+            engine?.ensureStarted().then(() => engine?.triggerNote('practice', pitch, vel, 0, 0.5));
+          }}
           accuracy={accuracy}
         />
       </div>

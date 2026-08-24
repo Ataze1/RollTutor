@@ -6,7 +6,7 @@ import type { Lesson, InstrumentId, JudgmentStatus } from '@/types/domain';
 import styles from './PracticePanel.module.css';
 
 export function PracticePanel({
-  lesson, focusInstrument, playbackHeadSec, judgments, onSeek, onNoteInput, accuracy
+  lesson, focusInstrument, playbackHeadSec, judgments, onSeek, onNoteInput, onPlayNote, accuracy
 }: {
   lesson: Lesson;
   focusInstrument: InstrumentId;
@@ -14,6 +14,7 @@ export function PracticePanel({
   judgments: Map<number, JudgmentStatus>;
   onSeek: (s: number) => void;
   onNoteInput: (pitch: number, velocity: number, timestampMs: number) => void;
+  onPlayNote?: (pitch: number, velocity: number) => void;
   accuracy: number;
 }) {
   const focusTrack = useMemo(
@@ -24,6 +25,7 @@ export function PracticePanel({
 
   const handleNote = useCallback((e: { pitch: number; velocity: number; timestampMs: number }) => {
     onNoteInput(e.pitch, e.velocity, e.timestampMs);
+    onPlayNote?.(e.pitch, e.velocity);
     setActive((prev) => {
       const n = new Set(prev);
       n.add(e.pitch);
@@ -56,7 +58,7 @@ export function PracticePanel({
       />
       <MiniKeyboard
         activePitches={active}
-        onPress={(p) => onNoteInput(p, 100, performance.now())}
+        onPress={(p) => { onNoteInput(p, 100, performance.now()); onPlayNote?.(p, 100); }}
       />
     </div>
   );
