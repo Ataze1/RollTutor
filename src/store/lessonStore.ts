@@ -2,7 +2,10 @@ import { create } from 'zustand';
 import { createLoader } from '@/core/library/loader';
 import type { LessonMeta } from '@/types/domain';
 
-const BASE_URL = (import.meta.env.VITE_GITHUB_RAW_BASE as string | undefined) ?? '';
+const BASE_URL = (import.meta.env.VITE_GITHUB_RAW_BASE as string | undefined)
+  ?? (typeof window !== 'undefined'
+    ? `${window.location.origin}${import.meta.env.BASE_URL}`.replace(/\/$/, '')
+    : '');
 
 type LessonState = {
   lessons: LessonMeta[];

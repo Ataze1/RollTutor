@@ -95,7 +95,10 @@ export default function App() {
     const meta = lessons.lessons.find((l) => l.id === id);
     if (!meta) return;
     try {
-      const loader = createLoader({ baseUrl: (import.meta.env.VITE_GITHUB_RAW_BASE as string) ?? '' });
+      const loader = createLoader({
+        baseUrl: (import.meta.env.VITE_GITHUB_RAW_BASE as string | undefined)
+          ?? `${window.location.origin}${import.meta.env.BASE_URL}`.replace(/\/$/, '')
+      });
       const lesson = await loader.ensureLesson(meta);
       session.setLesson(lesson);
       lessons.selectLesson(id);
