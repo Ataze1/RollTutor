@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "instruments": [
+    { "id": "piano", "name": "钢琴", "file": "piano.sf2", "type": "sf" },
+    { "id": "bass", "name": "贝斯", "file": "bass.sf2", "type": "sf" },
+    { "id": "drums", "name": "鼓", "file": "drums.sf2", "type": "sf" }
+  ]
+}

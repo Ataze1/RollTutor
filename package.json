@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "deploy": "tsc -b && vite build && gh-pages -d dist"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.9.1",
@@ -19,6 +20,7 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "fake-indexeddb": "^6.2.5",
+    "gh-pages": "^6.3.0",
     "happy-dom": "^20.11.6",
     "jsdom": "^25.0.1",
     "typescript": "^5.9.3",
@@ -33,5 +35,6 @@
     "soundfont-player": "^0.12.0",
     "tone": "^14.9.17",
     "zustand": "^4.5.7"
-  }
+  },
+  "homepage": "https://<user>.github.io/RollTutor"
 }

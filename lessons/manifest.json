@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "lessons": [
+    {
+      "id": "twinkle-piano",
+      "title": "小星星 · 钢琴",
+      "midi": "twinkle-piano.mid",
+      "focusInstrument": "piano",
+      "backingTracks": [],
+      "difficulty": "beginner",
+      "bpm": 100
+    }
+  ]
+}
