@@ -11,9 +11,6 @@ const instrumentByName = (name: string): InstrumentId | 'other' => {
   return 'other';
 };
 
-const firstOr = <T>(arr: T[] | undefined, fallback: T): T =>
-  arr && arr.length > 0 ? arr[0] as T : fallback;
-
 export function parseMidi(buffer: ArrayBuffer, opts: ParseOptions = {}): Lesson {
   const midi = new Midi(buffer);
   const tracks: Track[] = midi.tracks.map((t, i) => {
@@ -36,14 +33,14 @@ export function parseMidi(buffer: ArrayBuffer, opts: ParseOptions = {}): Lesson 
     .flatMap((t) => t.notes)
     .reduce((m, n) => Math.max(m, n.startSec + n.durationSec), 0);
 
-  const tempoEvent = firstOr(midi.header.tempos, undefined as unknown as { bpm: number });
-  const tsEvent = firstOr(midi.header.timeSignatures, undefined as unknown as { timeSignature: [number, number] });
+  const tempoEvent = midi.header.tempos[0];
+  const tsEvent = midi.header.timeSignatures[0];
 
   return {
     id: opts.id ?? 'untitled',
     title: opts.title ?? 'Untitled',
     bpm: tempoEvent?.bpm ?? 120,
-    timeSignature: tsEvent?.timeSignature ?? [4, 4],
+    timeSignature: (tsEvent?.timeSignature ?? [4, 4]) as [number, number],
     tracks,
     durationSec: lastEnd
   };

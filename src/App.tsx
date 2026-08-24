@@ -1,9 +1,138 @@
+import { useEffect, useState, useRef } from 'react';
+import { TopBar, type Mode } from '@/components/TopBar/TopBar';
+import { DemoPanel } from '@/components/DemoPanel/DemoPanel';
+import { PracticePanel } from '@/components/PracticePanel/PracticePanel';
+import { Library } from '@/components/Library/Library';
+import { Settings, type SettingsValue } from '@/components/Settings/Settings';
+import { useSettingsStore } from '@/store/settingsStore';
+import { useLessonStore } from '@/store/lessonStore';
+import { useSessionStore } from '@/store/sessionStore';
+import { createEngine, type AudioEngine } from '@/core/audio/engine';
+import { createLoader } from '@/core/library/loader';
+import type { LessonMeta } from '@/types/domain';
 import styles from './App.module.css';
 
 export default function App() {
+  const settings = useSettingsStore();
+  const lessons = useLessonStore();
+  const session = useSessionStore();
+  const [engine, setEngine] = useState<AudioEngine | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const engineRef = useRef<AudioEngine | null>(null);
+
+  useEffect(() => { settings.loadFromDb(); }, []);
+  useEffect(() => { lessons.loadManifest(); }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const e = await createEngine();
+        if (!mounted) return;
+        engineRef.current = e;
+        setEngine(e);
+      } catch { /* audio not ready; user must interact first */ }
+    })();
+    return () => { mounted = false; engineRef.current?.dispose(); engineRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!engine || !session.lesson) return;
+    engine.setBpm(session.lesson.bpm);
+    for (const t of session.lesson.tracks) {
+      engine.scheduleTrack(t, 0);
+    }
+    return () => { engine.disableLoop(); };
+  }, [engine, session.lesson]);
+
+  useEffect(() => {
+    if (!engine || !session.isPlaying) return;
+    let raf = 0;
+    const loop = () => {
+      const sec = engine.getCurrentSeconds();
+      session.seek(sec);
+      session.tick(sec * 1000);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [engine, session.isPlaying, session]);
+
+  const onSelectLesson = async (id: string) => {
+    const meta = lessons.lessons.find((l) => l.id === id);
+    if (!meta) return;
+    try {
+      const loader = createLoader({ baseUrl: (import.meta.env.VITE_GITHUB_RAW_BASE as string) ?? '' });
+      const lesson = await loader.ensureLesson(meta);
+      session.setLesson(lesson);
+      lessons.selectLesson(id);
+    } catch (e) {
+      console.error('Failed to load lesson', e);
+    }
+  };
+
+  const handleSettingsChange = (v: SettingsValue) => settings.update(v);
+
+  const accuracy = session.total === 0 ? 1 : session.hits / session.total;
+
+  if (!session.lesson) {
+    return (
+      <div className={styles.app}>
+        <header className={styles.header}>RollTutor</header>
+        <Library
+          lessons={lessons.lessons.map((l: LessonMeta) => ({
+            id: l.id, title: l.title, bpm: l.bpm,
+            focusInstrument: l.focusInstrument, backingTracks: l.backingTracks, difficulty: l.difficulty
+          }))}
+          onSelect={onSelectLesson}
+        />
+        {lessons.error && <div className={styles.error}>加载课程失败：{lessons.error}</div>}
+      </div>
+    );
+  }
+
   return (
     <div className={styles.app}>
-      <header className={styles.header}>RollTutor</header>
+      <TopBar
+        lessonTitle={session.lesson.title}
+        mode={session.mode as Mode}
+        instrument={session.focusInstrument}
+        isPlaying={session.isPlaying}
+        onModeChange={session.setMode}
+        onInstrumentChange={session.setInstrument}
+        onPlayToggle={() => (session.isPlaying ? session.stop() : session.start())}
+        onOpenSettings={() => setShowSettings(true)}
+      />
+      <div className={styles.body}>
+        <DemoPanel
+          lesson={session.lesson}
+          focusInstrument={session.focusInstrument}
+          playbackHeadSec={session.playbackHeadSec}
+          onSeek={session.seek}
+        />
+        <PracticePanel
+          lesson={session.lesson}
+          focusInstrument={session.focusInstrument}
+          playbackHeadSec={session.playbackHeadSec}
+          judgments={session.judgments}
+          onSeek={session.seek}
+          onNoteInput={session.feedInput}
+          accuracy={accuracy}
+        />
+      </div>
+      {showSettings && (
+        <div className={styles.modalBackdrop}>
+          <div className={styles.modal}>
+            <Settings
+              source={settings.source}
+              toleranceMs={settings.toleranceMs}
+              onChange={handleSettingsChange}
+            />
+            <button onClick={() => setShowSettings(false)}>关闭</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

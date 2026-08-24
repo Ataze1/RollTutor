@@ -1,5 +1,5 @@
 import * as Tone from 'tone';
-import type { Track, Note, InstrumentId, Source } from '@/types/domain';
+import type { Track, InstrumentId, Source } from '@/types/domain';
 
 type Instrument = {
   triggerAt(timeSec: number, pitch: number, durationSec: number, velocity: number): void;
@@ -56,7 +56,7 @@ const createSynthInstrument = (id: InstrumentId): Instrument => {
         else if (pitch === 42 || pitch === 44) noise.triggerAttackRelease(durationSec * 0.3, timeSec, v);
         else mem.triggerAttackRelease('C2', durationSec, timeSec, v);
       },
-      releaseAll() { mem.releaseAll(); noise.releaseAll(); },
+      releaseAll() { (mem as unknown as { releaseAll: () => void }).releaseAll(); (noise as unknown as { releaseAll: () => void }).releaseAll(); },
       dispose() { mem.dispose(); noise.dispose(); }
     };
   }

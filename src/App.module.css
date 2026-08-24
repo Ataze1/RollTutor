@@ -1,2 +1,7 @@
-.app { padding: 24px; }
-.header { font-size: 32px; font-weight: 700; letter-spacing: 2px; }
+.app { display: flex; flex-direction: column; height: 100vh; }
+.header { padding: 24px; font-size: 32px; font-weight: 700; letter-spacing: 2px; border-bottom: 1px solid #2a2a2a; }
+.body { display: flex; flex: 1 1 auto; min-height: 0; }
+.error { padding: 16px; color: #f88; }
+.modalBackdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.modal { background: #1f1f1f; border: 1px solid #333; border-radius: 8px; padding: 16px; min-width: 320px; }
+.modal button { background: #232323; color: #e0e0e0; border: 1px solid #333; padding: 4px 8px; border-radius: 4px; cursor: pointer; font: inherit; margin-top: 12px; }
