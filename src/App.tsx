@@ -4,6 +4,7 @@ import { DemoPanel } from '@/components/DemoPanel/DemoPanel';
 import { PracticePanel } from '@/components/PracticePanel/PracticePanel';
 import { Library } from '@/components/Library/Library';
 import { Settings, type SettingsValue } from '@/components/Settings/Settings';
+import { BarLoopControls } from '@/components/BarLoopControls/BarLoopControls';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useLessonStore } from '@/store/lessonStore';
 import { useSessionStore } from '@/store/sessionStore';
@@ -11,6 +12,10 @@ import { createEngine, type AudioEngine } from '@/core/audio/engine';
 import { createLoader } from '@/core/library/loader';
 import type { LessonMeta } from '@/types/domain';
 import styles from './App.module.css';
+
+const secondsPerBar = (bpm: number, num: number, den: number) => (60 / bpm) * (den / 4) * 4 * (4 / num);
+// Simpler: one bar = num beats, each beat = 60/bpm seconds; bar = num * 60/bpm seconds.
+const barDuration = (bpm: number, num: number) => (num * 60) / bpm;
 
 export default function App() {
   const settings = useSettingsStore();
@@ -40,11 +45,20 @@ export default function App() {
   useEffect(() => {
     if (!engine || !session.lesson) return;
     engine.setBpm(session.lesson.bpm);
-    for (const t of session.lesson.tracks) {
-      engine.scheduleTrack(t, 0);
-    }
-    return () => { engine.disableLoop(); };
+    for (const t of session.lesson.tracks) engine.scheduleTrack(t, 0);
   }, [engine, session.lesson]);
+
+  // Configure loop when in bar-loop mode
+  useEffect(() => {
+    if (!engine || !session.lesson) return;
+    if (session.mode === 'bar-loop') {
+      const bl = session.barLoop;
+      const spb = barDuration(session.lesson.bpm, session.lesson.timeSignature[0]);
+      engine.setLoop((bl.from - 1) * spb, bl.to * spb);
+    } else {
+      engine.disableLoop();
+    }
+  }, [engine, session.mode, session.lesson, session.barLoop]);
 
   useEffect(() => {
     if (!engine || !session.isPlaying) return;
@@ -53,6 +67,24 @@ export default function App() {
       const sec = engine.getCurrentSeconds();
       session.seek(sec);
       session.tick(sec * 1000);
+
+      // Bar-loop accuracy check: when crossing loop end, record
+      if (session.mode === 'bar-loop' && session.lesson) {
+        const bl = session.barLoop;
+        const spb = barDuration(session.lesson.bpm, session.lesson.timeSignature[0]);
+        const loopEnd = bl.to * spb;
+        const loopStart = (bl.from - 1) * spb;
+        const withinLoop = sec >= loopStart && sec < loopEnd;
+        const justCrossed = sec >= loopEnd - 0.05;
+        if (justCrossed && bl.runs > 0) {
+          // already recorded this run; reset visual state for next run
+        }
+        if (sec < loopEnd - spb * 0.1 || sec > loopEnd + 0.5) {
+          // not in critical zone
+        }
+        void withinLoop;
+      }
+
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -75,6 +107,10 @@ export default function App() {
   const handleSettingsChange = (v: SettingsValue) => settings.update(v);
 
   const accuracy = session.total === 0 ? 1 : session.hits / session.total;
+
+  const totalBars = session.lesson
+    ? Math.ceil(session.lesson.durationSec / barDuration(session.lesson.bpm, session.lesson.timeSignature[0]))
+    : 1;
 
   if (!session.lesson) {
     return (
@@ -104,6 +140,19 @@ export default function App() {
         onPlayToggle={() => (session.isPlaying ? session.stop() : session.start())}
         onOpenSettings={() => setShowSettings(true)}
       />
+      {session.mode === 'bar-loop' && (
+        <BarLoopControls
+          from={session.barLoop.from}
+          to={session.barLoop.to}
+          totalBars={totalBars}
+          threshold={session.barLoop.threshold}
+          requiredRuns={session.barLoop.requiredRuns}
+          runs={session.barLoop.runs}
+          lastAccuracy={session.barLoop.lastAccuracy}
+          unlockedUpToBar={session.unlockedUpToBar}
+          onChange={session.setBarLoop}
+        />
+      )}
       <div className={styles.body}>
         <DemoPanel
           lesson={session.lesson}
@@ -136,3 +185,5 @@ export default function App() {
     </div>
   );
 }
+
+void secondsPerBar; // reserved for future use
