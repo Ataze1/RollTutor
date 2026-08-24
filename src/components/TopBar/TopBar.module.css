@@ -1,0 +1,5 @@
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; background: #181818; border-bottom: 1px solid #2a2a2a; }
+.left { font-weight: 600; }
+.center { display: flex; gap: 8px; }
+.center select, .center button, .right button { background: #232323; color: #e0e0e0; border: 1px solid #333; padding: 4px 8px; border-radius: 4px; cursor: pointer; font: inherit; }
+.center button:hover, .right button:hover { border-color: #5af; }
